@@ -41,8 +41,8 @@ Checks run (Python 3.12.3, local `.venv`):
 - Both `docker compose config` checks passed. `docker build` passed, and the
   image reports `--version` `5.2.0rc1`.
 
-Live check (owner's server, TrueNAS 27 profile, one legacy poll, event
-streams off, aggregate output only):
+Live check (owner's server, TrueNAS 27 profile, legacy polls, event streams
+off, aggregate output only):
 
 - The poll succeeded in 12.6 s (`truenas_up=1`).
 - **#5:** 1071 snapshots, and `truenas_snapshot_oldest_timestamp_seconds` is
@@ -50,12 +50,20 @@ streams off, aggregate output only):
 - **PR #4:** 7 alerts, 6 dismissed, and `truenas_alert_outstanding=1`. The sum
   of `outstanding_count_by_level` matches.
 - **#2: not verified live.** The server has no replication tasks.
-- **#1: EACCES was not reproduced.** The key used is not least-privilege, so
-  no method was denied. A deliberate invalid read
+- **#1 with the admin key:** no method was denied. A deliberate invalid read
   (`pool.get_instance [987654321]`) returned `code=-32602 [EINVAL]`, which
-  confirms that live 27 errors carry `data.errname` and that the transport
-  extracts it. EACCES backoff against a read-only key is still unverified
-  live.
+  confirms that live 27 errors carry `data.errname`.
+- **#1 with a least-privilege key** (a dedicated user that is only in
+  `truenas_readonly_administrators`, i.e. the `READONLY_ADMIN` role, logged
+  in through `auth.login_ex`), over two consecutive polls:
+  - Both polls succeeded.
+  - Only `interface.checkin_waiting` and `interface.has_pending_changes` were
+    denied. Poll 1 sent 2 interface RPCs. Poll 2 sent 0, while
+    `truenas_exporter_method_permission_denied` stayed `1` for both methods.
+  - `smb.status` works with this key on 27: 3 calls per poll, all session,
+    connection and lock counts `0`. Issue #1's private-method EACCES was on
+    25.10, where the profile no longer calls `smb.status`.
+  - Snapshot and alert results match the admin-key run.
 
 ## 2026-11-09: Build without a LICENSE file
 
