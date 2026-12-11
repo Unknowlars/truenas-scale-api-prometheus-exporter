@@ -1,8 +1,7 @@
-# Upgrading to the TrueNAS 27 release candidate
+# Upgrading to TrueNAS 27
 
-Candidate: **5.2.0rc1**. The checkout previously identified5.2.0 as unreleased;
-no public releases or tags were returned during discovery. This is an additive
-candidate, not a published production release.
+Release: **5.2.0** (first released as the 5.2.0rc1 candidate). The upgrade
+is additive: existing metric names, types, help text and labels are kept.
 
 ## Configuration and compatibility
 

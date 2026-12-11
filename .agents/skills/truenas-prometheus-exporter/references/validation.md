@@ -41,7 +41,7 @@ Record exact checks, tool versions, counts and limitations in the modernization
 ledger; update27 reviews and migration notes. Live tests still need a verified
 read-only key. Never commit raw responses, private labels or credentials.
 
-Recheck actual history/tags/version.py before choosing a release. The27 candidate
-is5.2.0rc1, not exporter version27. Keep dry-run release behavior and prereleases
+Recheck actual history/tags/version.py before choosing a release. TrueNAS 27
+support shipped as exporter 5.2.0 (candidate 5.2.0rc1), not exporter version 27. Keep dry-run release behavior and prereleases
 off latest. Publication needs explicit authorization, clean worktree and exact
 tag. Never introduce hosted workflows.

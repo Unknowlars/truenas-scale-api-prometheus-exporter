@@ -2,7 +2,9 @@
 
 All notable changes to this project are documented here.
 
-## 5.2.0rc1 — TrueNAS 27 candidate
+## 5.2.0 — 2026-12-11
+
+### TrueNAS 27 support
 
 - Add an explicit 27.0 compatibility profile, suppressing historical methods
   absent from the pinned local or official API 27.0.0 documentation.
@@ -44,8 +46,6 @@ All notable changes to this project are documented here.
 Authenticated read-only live checks were run against 27.0.0-RC.1 with an
 administrator key and against 27.0.0 GA with a `READONLY_ADMIN`-only key.
 See `docs/modernization/README.md` for evidence and limitations.
-
-## Unreleased - 5.2.0
 
 ### Fixed
 
