@@ -2130,3 +2130,70 @@ def test_disk_temperature_alerts_not_called_without_disks(monkeypatch):
     exporter.scrape_once()
 
     assert "disk.temperature_alerts" not in calls
+
+
+def test_replication_last_run_survives_reboot_with_null_job(monkeypatch):
+    """Issue #2: after a reboot replication.query returns job=None, but the
+    persisted state still carries the last run; it must be exported."""
+    exporter = exporter_module.TrueNASExporter(make_config(exporter_mode="legacy", enable_task_metrics=True))
+
+    def fake_call(client, method, params=None):
+        if method == "replication.query":
+            if params[1].get("count"):
+                return 1
+            return [{
+                "id": 7,
+                "name": "offsite",
+                "enabled": True,
+                "job": None,
+                "state": {"state": "FINISHED", "datetime": {"$date": 1792980006000}},
+            }]
+        if method in ("cloudsync.query", "rsynctask.query", "pool.snapshottask.query"):
+            return 0 if params[1].get("count") else []
+        if method in ("pool.snapshottask.max_count", "pool.snapshottask.max_total_count"):
+            return 0
+        raise AssertionError(f"Unexpected call: {method}")
+
+    monkeypatch.setattr(exporter, "_call", fake_call)
+
+    exporter._collect_task_metrics(object())
+
+    assert task_sample_value(
+        exporter_module.TASK_STATE, task_type="replication", name="offsite", state="FINISHED",
+    ) == 1
+    assert task_sample_value(
+        exporter_module.TASK_LAST_RUN_TS, task_type="replication", name="offsite",
+    ) == 1792980006.0
+
+
+@pytest.mark.parametrize(
+    "creation",
+    [
+        # Exact TrueNAS 27.0.0-RC.1 shape reported in issue #5.
+        {"value": "1772319600", "rawvalue": "1772319600", "source": "NONE", "parsed": 1772319600},
+        # parsed missing: string-only rawvalue must still parse.
+        {"value": "1772319600", "rawvalue": "1772319600", "source": "NONE"},
+    ],
+)
+def test_oldest_snapshot_timestamp_parses_truenas27_creation_object(monkeypatch, creation):
+    """Issue #5: properties.creation is an object on 27, not a number."""
+    exporter = exporter_module.TrueNASExporter(
+        make_config(exporter_mode="legacy", enable_task_metrics=True)
+    )
+
+    def fake_call(client, method, params=None):
+        options = params[1]
+        if options.get("count"):
+            return 12
+        assert options["extra"] == {"properties": ["creation"]}
+        return [{
+            "id": "tank/data@auto-monthly-2026-03-01_00-00",
+            "properties": {"creation": creation},
+        }]
+
+    monkeypatch.setattr(exporter, "_call", fake_call)
+
+    exporter._collect_snapshot_metrics(object(), {})
+
+    assert gauge_value(exporter_module.SNAPSHOT_TOTAL_COUNT) == 12
+    assert gauge_value(exporter_module.SNAPSHOT_OLDEST_TS) == 1772319600
