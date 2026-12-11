@@ -230,6 +230,7 @@ from .metrics import (
     EVENT_NUMERIC_VALUE,
     EVENT_STATUS_VALUE,
     EVENT_STREAM_UP,
+    EXPORTER_METHOD_PERMISSION_DENIED,
     FAILOVER_DISABLED_REASON,
     FAILOVER_DISABLED_REASON_COUNT,
     FAILOVER_NODE_REBOOT_REQUIRED,
@@ -579,6 +580,9 @@ _POLL_RESET_EXCLUDED_NAMES = {
 DISK_TEMP_AGG_REFRESH_CYCLES = 10
 SNAPSHOT_OLDEST_REFRESH_CYCLES = 10
 HEAVY_QUERY_CACHE_MAX_STALE_FACTOR = 3
+# A method the API key may not call (EACCES) is re-probed at most this often,
+# so a role granted later is picked up without hammering the middleware.
+PERMISSION_DENIED_BACKOFF_SECONDS = 3600.0
 
 
 def _set_optional_bool_gauge(gauge: Any, value: Any) -> None:
@@ -672,6 +676,7 @@ class TrueNASExporter:
         self._last_boot_id: str | None = None
         self._auto_skipped_methods: set[str] = set()
         self._auto_skipped_at: dict[str, float] = {}
+        self._permission_denied_until: dict[str, float] = {}
         self._has_detected_concrete_profile = False
         self._disk_temp_agg_disk_names: tuple[str, ...] = ()
         self._disk_temp_agg_cache: dict[tuple[str, str], float] = {}
@@ -1077,6 +1082,7 @@ class TrueNASExporter:
                     cleared = len(self._auto_skipped_methods)
                     self._auto_skipped_methods.clear()
                     self._auto_skipped_at.clear()
+                    self._permission_denied_until.clear()
                     LOG.info(
                         "Cleared %d auto-skipped methods after compatibility profile change: %s -> %s",
                         cleared,
@@ -1090,6 +1096,7 @@ class TrueNASExporter:
                 cleared = len(self._auto_skipped_methods)
                 self._auto_skipped_methods.clear()
                 self._auto_skipped_at.clear()
+                self._permission_denied_until.clear()
                 LOG.info(
                     "Cleared %d auto-skipped methods after compatibility profile change: %s -> %s",
                     cleared,
@@ -1191,6 +1198,7 @@ class TrueNASExporter:
 
     def _call(self, client: JsonRpcWsClient, method: str, params: list[Any] | None = None) -> Any:
         self._require_profile_method(method)
+        self._raise_if_permission_backoff(method)
         started = time.time()
         try:
             ensure_within_deadline = getattr(client, "ensure_within_deadline", None)
@@ -1215,12 +1223,46 @@ class TrueNASExporter:
             API_CALL_DURATION.labels(method=method).set(duration)
             # Counter: increments on each error; never creates stale zero-value series.
             API_CALL_ERRORS_TOTAL.labels(method=method, error_type=type(exc).__name__).inc()
+            if isinstance(exc, JsonRpcError) and exc.errname == "EACCES":
+                self._enter_permission_backoff(method)
             with self._diagnostic_lock:
                 self._api_call_success[method] = 0.0
                 self._api_call_duration[method] = duration
                 key = (method, type(exc).__name__)
                 self._api_call_errors[key] = self._api_call_errors.get(key, 0.0) + 1.0
             raise
+
+    def _raise_if_permission_backoff(self, method: str) -> None:
+        """Short-circuit a method the API key was recently denied (issue #1).
+
+        No RPC is sent and no call/error counters move; the permission gauge is
+        re-set because poll gauges are cleared at the start of every cycle.
+        """
+        with self._diagnostic_lock:
+            until = self._permission_denied_until.get(method)
+            if until is None:
+                return
+            if time.monotonic() >= until:
+                self._permission_denied_until.pop(method, None)
+                return
+        EXPORTER_METHOD_PERMISSION_DENIED.labels(method=method).set(1)
+        raise JsonRpcError(
+            f"{method} skipped: not authorized for this API key (retrying later)",
+            code=-32001,
+            errname="EACCES",
+        )
+
+    def _enter_permission_backoff(self, method: str) -> None:
+        with self._diagnostic_lock:
+            self._permission_denied_until[method] = (
+                time.monotonic() + PERMISSION_DENIED_BACKOFF_SECONDS
+            )
+        EXPORTER_METHOD_PERMISSION_DENIED.labels(method=method).set(1)
+        LOG.info(
+            "API key is not authorized to call %s; retrying in %d minutes",
+            method,
+            int(PERMISSION_DENIED_BACKOFF_SECONDS // 60),
+        )
 
     def _call_query_with_fallback(
         self,

@@ -321,3 +321,96 @@ def test_counter_metric_families_use_prometheus_total_suffix(monkeypatch):
             "truenas_event_messages_total",
         )
     )
+
+
+class _PermissionDeniedClient:
+    """Fake client: interface.* is denied with EACCES, everything else works."""
+
+    def __init__(self, transport_module, denied=("interface.has_pending_changes",), errname="EACCES"):
+        self.calls = []
+        self._transport = transport_module
+        self.denied = set(denied)
+        self.errname = errname
+
+    def call(self, method, params=None):
+        self.calls.append(method)
+        if method in self.denied:
+            raise self._transport.JsonRpcError(
+                f"{method} failed (code=-32001) [{self.errname}]", code=-32001, errname=self.errname,
+            )
+        return 0
+
+
+def _permission_gauge(exporter_module):
+    return {
+        sample.labels["method"]: sample.value
+        for family in exporter_module.EXPORTER_METHOD_PERMISSION_DENIED.collect()
+        for sample in family.samples
+    }
+
+
+def test_permission_denied_method_backs_off_then_retries(monkeypatch):
+    """Issue #1: a read-only key must not hammer EACCES methods every cycle."""
+    runtime = sys.modules[exporter_module.TrueNASExporter.__module__]
+    transport_module = sys.modules[runtime.JsonRpcWsClient.__module__]
+    now = [1000.0]
+    monkeypatch.setattr(runtime.time, "monotonic", lambda: now[0])
+    exporter = runtime.TrueNASExporter(make_config(exporter_mode="legacy"))
+    exporter_module.EXPORTER_METHOD_PERMISSION_DENIED.clear()
+    errors_before = exporter_module.API_CALL_ERRORS_TOTAL.labels(
+        method="interface.has_pending_changes", error_type="JsonRpcError"
+    )._value.get()
+    client = _PermissionDeniedClient(transport_module)
+
+    exporter._collect_network_extras(client, {})
+    assert client.calls.count("interface.has_pending_changes") == 1
+    assert _permission_gauge(exporter_module) == {"interface.has_pending_changes": 1.0}
+
+    # Poll gauges are cleared each cycle; the suppressed call re-sets the gauge
+    # without sending an RPC or counting another API error.
+    for _ in range(5):
+        now[0] += 60
+        exporter._reset_poll_metrics()
+        exporter._collect_network_extras(client, {})
+    assert client.calls.count("interface.has_pending_changes") == 1
+    assert client.calls.count("interface.checkin_waiting") == 6
+    assert _permission_gauge(exporter_module) == {"interface.has_pending_changes": 1.0}
+    assert exporter_module.API_CALL_ERRORS_TOTAL.labels(
+        method="interface.has_pending_changes", error_type="JsonRpcError"
+    )._value.get() == errors_before + 1
+
+    # After the backoff the method is probed again; a granted role recovers.
+    now[0] += runtime.PERMISSION_DENIED_BACKOFF_SECONDS
+    client.denied.clear()
+    exporter._reset_poll_metrics()
+    exporter._collect_network_extras(client, {})
+    assert client.calls.count("interface.has_pending_changes") == 2
+    assert _permission_gauge(exporter_module) == {}
+    assert exporter_module.INTERFACE_HAS_PENDING_CHANGES._value.get() == 0
+
+
+def test_non_permission_call_errors_do_not_back_off():
+    runtime = sys.modules[exporter_module.TrueNASExporter.__module__]
+    transport_module = sys.modules[runtime.JsonRpcWsClient.__module__]
+    exporter = runtime.TrueNASExporter(make_config(exporter_mode="legacy"))
+    exporter_module.EXPORTER_METHOD_PERMISSION_DENIED.clear()
+    client = _PermissionDeniedClient(transport_module, errname="EINVAL")
+
+    for _ in range(3):
+        exporter._collect_network_extras(client, {})
+
+    assert client.calls.count("interface.has_pending_changes") == 3
+    assert _permission_gauge(exporter_module) == {}
+
+
+def test_permission_backoff_clears_on_profile_change():
+    runtime = sys.modules[exporter_module.TrueNASExporter.__module__]
+    transport_module = sys.modules[runtime.JsonRpcWsClient.__module__]
+    exporter = runtime.TrueNASExporter(make_config(exporter_mode="legacy"))
+    client = _PermissionDeniedClient(transport_module)
+
+    exporter._collect_network_extras(client, {})
+    assert "interface.has_pending_changes" in exporter._permission_denied_until
+
+    exporter._note_profile(runtime.get_profile("27.0"))
+    assert exporter._permission_denied_until == {}

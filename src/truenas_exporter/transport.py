@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import ssl
 import time
 from collections.abc import Callable
@@ -13,14 +14,32 @@ from websocket import WebSocket, create_connection
 
 LOG = logging.getLogger("truenas_exporter")
 MAX_STRAY_MESSAGES = 100
+# Symbolic errno names (EACCES, ENOENT, ...) are the only part of a TrueNAS
+# error's ``data`` that is safe to keep: reason/trace/extra can echo params.
+_ERRNAME_RE = re.compile(r"^[A-Z][A-Z0-9_]{1,31}$")
+
+
+def _safe_errname(error: Any) -> str | None:
+    if not isinstance(error, dict):
+        return None
+    data = error.get("data")
+    if not isinstance(data, dict):
+        return None
+    errname = data.get("errname")
+    if isinstance(errname, str) and _ERRNAME_RE.fullmatch(errname):
+        return errname
+    return None
 
 
 class JsonRpcError(RuntimeError):
     """Raised when TrueNAS JSON-RPC responds with an error object."""
 
-    def __init__(self, message: str, *, code: int | None = None) -> None:
+    def __init__(
+        self, message: str, *, code: int | None = None, errname: str | None = None
+    ) -> None:
         super().__init__(message)
         self.code = code
+        self.errname = errname
 
 
 class JsonRpcWsClient:
@@ -116,7 +135,14 @@ class JsonRpcWsClient:
                 # Never interpolate server error data: authentication and validation
                 # errors can echo credentials, parameters, or private paths.
                 suffix = " method does not exist" if code == -32601 else ""
-                raise JsonRpcError(f"{method} failed (code={code}){suffix}", code=code if isinstance(code, int) else None)
+                errname = _safe_errname(error)
+                if errname is not None:
+                    suffix += f" [{errname}]"
+                raise JsonRpcError(
+                    f"{method} failed (code={code}){suffix}",
+                    code=code if isinstance(code, int) else None,
+                    errname=errname,
+                )
             if "result" not in msg:
                 raise JsonRpcError(f"{method}: missing JSON-RPC result")
             return msg.get("result")

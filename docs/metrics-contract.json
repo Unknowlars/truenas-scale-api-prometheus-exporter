@@ -1392,6 +1392,15 @@
       "variable": "EXPORTER_INFO"
     },
     {
+      "help": "1 if the API key was not authorized (EACCES) to call this method; retried hourly",
+      "labels": [
+        "method"
+      ],
+      "name": "truenas_exporter_method_permission_denied",
+      "type": "gauge",
+      "variable": "EXPORTER_METHOD_PERMISSION_DENIED"
+    },
+    {
       "help": "HA failover disabled reason as label with value 1",
       "labels": [
         "reason"

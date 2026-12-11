@@ -137,3 +137,56 @@ def test_transport_authenticate_accepts_session_and_rejects_falsy():
     assert calls == [("auth.login_with_api_key", ["secret"])]
     with pytest.raises(transport.JsonRpcError, match="returned falsy"):
         client.authenticate("secret", call=lambda _method, _params: False)
+
+
+def test_transport_exposes_safe_errname_without_echoing_error_data(monkeypatch):
+    """Issue #1: EACCES must be detectable, but reason/trace must never leak."""
+    socket = FakeWebSocket([
+        json.dumps({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "error": {
+                "code": -32001,
+                "message": "Method call error",
+                "data": {
+                    "error": 13,
+                    "errname": "EACCES",
+                    "reason": "Not authorized secret-path /mnt/private",
+                    "trace": {"formatted": "Traceback secret-path"},
+                },
+            },
+        }),
+    ])
+    monkeypatch.setattr(transport, "create_connection", lambda *_args, **_kwargs: socket)
+
+    with (
+        transport.JsonRpcWsClient("ws://nas.example/api/current", 5, True) as client,
+        pytest.raises(transport.JsonRpcError) as excinfo,
+    ):
+        client.call("interface.has_pending_changes")
+
+    assert excinfo.value.code == -32001
+    assert excinfo.value.errname == "EACCES"
+    assert "[EACCES]" in str(excinfo.value)
+    assert "secret-path" not in str(excinfo.value)
+    assert "Not authorized" not in str(excinfo.value)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [None, "EACCES", {"errname": "eacces; drop"}, {"errname": 13}, {"errname": "E" * 64}],
+)
+def test_transport_ignores_malformed_errname(monkeypatch, data):
+    socket = FakeWebSocket([
+        json.dumps({"jsonrpc": "2.0", "id": 1, "error": {"code": -32001, "data": data}}),
+    ])
+    monkeypatch.setattr(transport, "create_connection", lambda *_args, **_kwargs: socket)
+
+    with (
+        transport.JsonRpcWsClient("ws://nas.example/api/current", 5, True) as client,
+        pytest.raises(transport.JsonRpcError) as excinfo,
+    ):
+        client.call("system.info")
+
+    assert excinfo.value.errname is None
+    assert "[" not in str(excinfo.value)

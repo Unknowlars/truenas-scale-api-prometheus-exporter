@@ -817,6 +817,14 @@ POOL_LAST_SCAN_TS = declare_gauge("POOL_LAST_SCAN_TS", "truenas_pool_last_scan_t
 # ---------------------------------------------------------------------------
 EXPORTER_INFO = declare_gauge("EXPORTER_INFO", "truenas_exporter_info", "Exporter version info — always 1", ["version"])
 EXPORTER_INFO.labels(version=EXPORTER_VERSION).set(1)
+# Methods the API key is not authorized to call (EACCES). They are retried at
+# a reduced cadence instead of every cycle; see PERMISSION_DENIED_BACKOFF_SECONDS.
+EXPORTER_METHOD_PERMISSION_DENIED = declare_gauge(
+    "EXPORTER_METHOD_PERMISSION_DENIED",
+    "truenas_exporter_method_permission_denied",
+    "1 if the API key was not authorized (EACCES) to call this method; retried hourly",
+    ["method"],
+)
 
 # Collector-level error counter (v5) — makes silent try/except failures visible
 COLLECTOR_ERRORS_TOTAL = declare_counter("COLLECTOR_ERRORS_TOTAL", 
