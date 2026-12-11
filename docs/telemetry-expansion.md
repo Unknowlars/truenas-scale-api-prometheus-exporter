@@ -17,10 +17,9 @@ HTTP `/metrics` continues to read atomic snapshots without contacting the NAS.
 | Cloud backup | 5 | `cloud_backup.query`: locked flag, progress, start/completion timestamps and completed-job duration, plus the existing state metric. Selects individual job fields; excludes credentials, paths, arguments, logs and error text. |
 | ZFS tiering | 16 | `zfs.tier.config`, `rewrite_job_query`, `rewrite_job_status`: configuration and bounded latest-observed job state, byte/file statistics and timestamps per dataset. 27-only, explicitly added to its read-only profile. |
 
-The authoritative names, HELP/type/labels and field mappings are generated in
-[metrics-contract.json](metrics-contract.json),
-[API parity](api-exporter-parity.md), and the
-[27 inventory](reviews/truenas27-metric-coverage.md).
+The authoritative names, HELP/type/labels are generated in
+[metrics-contract.json](metrics-contract.json); field mappings come from the
+locally generated API parity audit and 27 inventory (not in the public tree).
 
 ## Bounds and missing data
 
@@ -57,7 +56,8 @@ The authoritative names, HELP/type/labels and field mappings are generated in
 
 ## Primary-source evidence
 
-The appliance and official API 27 snapshots are both pinned in [docs/api](api/README.md).
+The appliance and official API 27 snapshots are both pinned in the local
+`docs/api/` corpus (not in the public tree).
 Their tiering roles differ (`DATASET_READ` versus `ZFS_RESOURCE_READ`), so
 documentation alone does not establish least-privilege permissions.
 

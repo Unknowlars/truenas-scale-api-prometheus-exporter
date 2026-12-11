@@ -41,10 +41,9 @@ All notable changes to this project are documented here.
   this branch; PR #3's concurrency cap is not needed because `/metrics` is
   served from a snapshot without taking the poll lock.
 
-Authenticated live checks against 27.0.0-RC.1 were performed with an
-administrator key. A least-privilege key and the 27.0 GA release remain
-unverified.
-See `docs/reviews/` and `docs/modernization/README.md` for evidence and limitations.
+Authenticated read-only live checks were run against 27.0.0-RC.1 with an
+administrator key and against 27.0.0 GA with a `READONLY_ADMIN`-only key.
+See `docs/modernization/README.md` for evidence and limitations.
 
 ## Unreleased - 5.2.0
 

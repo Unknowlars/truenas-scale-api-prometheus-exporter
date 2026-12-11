@@ -1,5 +1,27 @@
 # Modernization verification
 
+## 2026-12-11: Merge readiness without the local API docs corpus
+
+- The pinned API documentation corpora (`docs/truenas-api*`, `docs/api/`)
+  and their generated reviews and parity reports are local-only. Tests and
+  `validate.sh` steps that need them now skip with an explicit reason when
+  the folders are absent. They still run fully when the folders are
+  restored.
+- README, telemetry and migration docs no longer link to the removed files.
+  A link check over every tracked Markdown file found no broken relative
+  links.
+- The README key setup now gives the live-verified least-privilege
+  procedure: a dedicated user in `truenas_readonly_administrators`, with
+  `TRUENAS_USERNAME` set.
+- Live `system.version_short` returned `27.0.0`, so the 2026-12-11 checks
+  below ran on 27.0.0 GA.
+- `PATH=.venv/bin:$PATH ./scripts/validate.sh` printed `validation_ok`:
+  - pytest: 413 passed, 2 skipped (absent corpus), 92.08% coverage.
+  - The promtool lint baseline still has 98 warnings.
+  - Dashboards, the public release audit, both compose checks and the
+    Docker build all passed.
+  - 8 documentation-corpus steps were reported as skipped.
+
 ## 2026-12-11: Upstream issues #1, #2, #5 and PRs #3, #4
 
 The evidence is mocked and local, plus one bounded, read-only live check
@@ -41,7 +63,7 @@ Checks run (Python 3.12.3, local `.venv`):
 - Both `docker compose config` checks passed. `docker build` passed, and the
   image reports `--version` `5.2.0rc1`.
 
-Live check (owner's server, TrueNAS 27 profile, legacy polls, event streams
+Live check (owner's server, TrueNAS 27.0.0 GA, legacy polls, event streams
 off, aggregate output only):
 
 - The poll succeeded in 12.6 s (`truenas_up=1`).

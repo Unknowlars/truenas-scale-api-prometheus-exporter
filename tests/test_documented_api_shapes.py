@@ -89,13 +89,26 @@ def iter_mapping_items(value: Any) -> list[tuple[str, Any]]:
     return items
 
 
-def test_fixture_inventory_has_local_documentation_evidence() -> None:
+# The pinned API documentation corpus is local-only (excluded from the public
+# tree), so evidence-path checks run only where it has been restored.
+LOCAL_API_DOCS = REPOSITORY_ROOT / "docs" / "truenas-api"
+
+
+def test_fixture_inventory_is_complete_and_loadable() -> None:
     fixture_names = {path.name for path in FIXTURE_DIRECTORY.glob("*.json")}
     assert fixture_names == set(FIXTURE_DOC_SOURCES) | {"conversion_edge_cases.json"}
 
-    for fixture_name, documentation_path in FIXTURE_DOC_SOURCES.items():
-        assert (REPOSITORY_ROOT / documentation_path).is_file()
+    for fixture_name in FIXTURE_DOC_SOURCES:
         assert load_fixture(fixture_name) is not None
+
+
+@pytest.mark.skipif(
+    not LOCAL_API_DOCS.is_dir(),
+    reason="local API documentation corpus (docs/truenas-api) is not present",
+)
+def test_fixture_inventory_has_local_documentation_evidence() -> None:
+    for documentation_path in FIXTURE_DOC_SOURCES.values():
+        assert (REPOSITORY_ROOT / documentation_path).is_file()
 
 
 def test_fixtures_are_synthetic_and_do_not_contain_credentials() -> None:

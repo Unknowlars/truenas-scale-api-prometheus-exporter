@@ -10,7 +10,8 @@ The owner permits bounded read-only real-server verification. Keep credentials
 private and retain only sanitized fixtures or non-sensitive summaries. Permission
 to inspect does not establish successful live compatibility.
 
-Start from the four reviews under docs/reviews and check their provenance.
+Start from the four reviews under docs/reviews (local-only, generated from the
+local API docs corpus; absent in the public tree) and check their provenance.
 
 - New collector, API removal or subscription: [collectors](references/collectors.md).
 - Missing values, failures or high cardinality: [diagnostics](references/diagnostics.md).

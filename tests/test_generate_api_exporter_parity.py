@@ -1,4 +1,13 @@
-from scripts.generate_api_exporter_parity import build_audit
+import pytest
+
+from scripts.generate_api_exporter_parity import MANIFEST_PATH, build_audit
+
+# The parity audit is generated from the local-only API documentation corpus,
+# which is excluded from the public tree.
+pytestmark = pytest.mark.skipif(
+    not MANIFEST_PATH.is_file(),
+    reason="local API documentation corpus (docs/truenas-api) is not present",
+)
 
 # R08 regression test.
 #

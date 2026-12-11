@@ -53,8 +53,6 @@ On 27 the dashboards follow the 27 data shapes:
   upstream percentage reads 0.
 - "Alerts" means outstanding alerts (dismissed alerts excluded).
 
-See `docs/reviews/dashboard-overhaul-2026-11-07.md`.
-
 ## Verification and release
 
 Run `./scripts/validate.sh`, optionally `./scripts/test_python_matrix.sh`, runtime

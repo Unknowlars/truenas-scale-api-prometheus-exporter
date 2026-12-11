@@ -42,10 +42,25 @@ supported), a machine with Docker, and about five minutes.
 
 ### 1. Create a read-only API key on TrueNAS
 
-1. In the TrueNAS web UI, open the account menu (top right) and choose **API Keys**. On some versions it is under **Settings → API Keys** or **Credentials → Users**.
-2. Click **Add** and name the key, for example `prometheus-exporter`.
-3. If your version supports it, attach the key to an account with a **Read-only** role.
+An API key has the rights of the user it belongs to, so give the exporter its
+own read-only user:
+
+1. **Credentials → Users → Add.** Name it, for example, `prometheus`. Turn on
+   **Disable Password**, set the shell to `nologin`, and leave SMB and SSH off.
+2. Under **Auxiliary Groups**, add `truenas_readonly_administrators` (the
+   built-in **Read-only Administrator** privilege, role `READONLY_ADMIN`).
+   Don't add any administrator or write groups.
+3. Open the account menu (top right) → **API Keys → Add**. On some versions
+   it is under **Credentials → Users**. Name the key, for example
+   `prometheus-exporter`, and choose the `prometheus` user.
 4. Save, and copy the key straight away: TrueNAS shows it only once.
+
+With this key, two low-value network metrics,
+`truenas_interface_has_pending_changes` and
+`truenas_interface_checkin_waiting_seconds`, stay absent because TrueNAS
+requires `NETWORK_INTERFACE_WRITE` for them. Don't grant that role: it would
+let the key change network interfaces. The exporter retries those methods
+only hourly and reports them in `truenas_exporter_method_permission_denied`.
 
 > [!TIP]
 > Use an account with the least privilege your TrueNAS version supports. A
@@ -67,6 +82,9 @@ TRUENAS_WS_URL=wss://192.168.1.50/api/current
 # The read-only API key from step 1.
 TRUENAS_API_KEY=1-your-api-key-here
 ```
+
+Also set `TRUENAS_USERNAME=prometheus` (the key's user) so the exporter uses
+TrueNAS's newer `auth.login_ex` login.
 
 > [!IMPORTANT]
 > TrueNAS uses a self-signed certificate by default. If the connection fails,
@@ -339,14 +357,13 @@ Every option is documented in [`.env.example`](.env.example). The settings most 
 
 | TrueNAS SCALE | Status | Evidence |
 | --- | --- | --- |
-| **27.0.x** | Primary target | Official 27.0.0 docs and mocked tests; authenticated read-only live checks against `27.0.0-RC.1` (latest 2026-11-07, including the dashboards). GA 27.0 not yet live-verified. |
+| **27.0.x** | Primary target | Official 27.0.0 docs and mocked tests; read-only live checks against `27.0.0-RC.1` (2026-11-07, including the dashboards) and `27.0.0` GA with a `READONLY_ADMIN`-only key (2026-12-11). |
 | 26.0.x | Supported | Pinned 26.0.0 docs and mocked tests; no current live verification. |
 | 25.10.x | Supported | Pinned 25.10.2 docs and mocked tests; historical live use on 25.10.3. |
 | Other | Conservative | Unknown releases only get the reviewed common API surface. |
 
-More detail: [migration notes](docs/truenas27-migration.md),
-[compatibility matrix](docs/reviews/truenas27-api-compatibility.md) and
-[metric inventory](docs/reviews/truenas27-metric-coverage.md).
+More detail: [migration notes](docs/truenas27-migration.md) and the
+machine-readable [metric contract](docs/metrics-contract.json).
 
 ## What gets collected
 
@@ -454,7 +471,7 @@ suppressed before transport under `26.0`, `27.0` and `unknown`.
 - **Read-only, enforced before transport.** Every method is checked against a documentation-derived allow-list and a mutating-verb deny-list before the WebSocket call. `AUTO_DISCOVER_METHODS`, `SCRAPE_ALL_METRICS` and `EXTRA_METHODS` cannot bypass this.
 - **No fabricated data.** When a value has no safe source, or a response is denied, absent, malformed or stale, the series stays absent or `NaN` instead of a fake `0`.
 - **Secrets suppressed.** Values under password, token, secret, private-key and credential paths are never emitted.
-- **Audited, not sampled.** The committed API snapshot inventories 767 methods across 114 namespaces and 63 event sources; see [`docs/api-exporter-parity.md`](docs/api-exporter-parity.md), the [25.10/26.0 diff](docs/truenas-25-10-2-and-26-0-0-compatibility/) and the [reliability roadmap](docs/modernization/README.md).
+- **Audited, not sampled.** Every metric is mapped to its documented API source in an exporter/API parity audit (767 methods across 114 namespaces and 63 event sources), which is generated locally from the pinned API documentation. Verification evidence is in the [ledger](docs/modernization/README.md).
 
 Metric names, types, help text and labels are preserved across releases;
 replacements ship as compatibility aliases with documented deprecations.
@@ -500,7 +517,6 @@ If you enable the high-cardinality options, watch `prometheus_tsdb_head_series` 
 | `grafana-dashboard/build_mission_control.py` | Mission Control builder |
 | `scripts/validate_dashboard.py` | Dashboard structure and honesty checks |
 | `scripts/validate.sh` | Local validation suite |
-| `docs/api-exporter-parity.md`, `.json` | API/exporter audit |
 | `docs/metrics-contract.json` | Machine-readable metric contract |
 | `docs/modernization/README.md` | Reliability roadmap and evidence ledger |
 | `tests/` | Tests |

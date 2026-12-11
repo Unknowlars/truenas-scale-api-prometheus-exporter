@@ -32,7 +32,7 @@
    container.* blindly; container.metrics is broadly typed and does not prove
    that old virtual telemetry has an equivalent source.
 
-Use docs/reviews/truenas27-api-compatibility.md and its machine inventory to
+Use the local-only docs/reviews/truenas27-api-compatibility.md and its machine inventory to
 update mappings. Regenerate using each snapshot README and pinned checksums;
 extend the existing converter, never a second scraper. Preserve25/26 snapshots.
 Embedded HTML schemas are source material, not recovered canonical JSON Schema.
