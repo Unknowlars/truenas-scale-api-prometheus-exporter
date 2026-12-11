@@ -356,7 +356,7 @@ More detail: [migration notes](docs/truenas27-migration.md),
 - **Memory and ZFS**: physical memory, ARC size, ARC/L2ARC hit and miss rates.
 - **Sharing**: SMB, NFS, iSCSI, NVMe-oF.
 - **Workloads**: apps and Docker (incl. DockerHub pull limits), VMs, jobs, replication.
-- **Health and governance**: alerts, certificates, directory services, audit, NTP, UPS, security settings.
+- **Health and governance**: alerts (including outstanding, not-dismissed counts by level, source, class and node), certificates, directory services, audit, NTP, UPS, security settings.
 - **Exporter self-health**: API failures, collector errors, poll duration.
 
 The [telemetry expansion](docs/telemetry-expansion.md) adds 47 more metric
@@ -375,6 +375,7 @@ stay absent or `NaN`; they never become a fake `0`.
 | The verdict says **Attention** | Look at the *Health checks* table next to it, or open the **Incident** tab. |
 | Disk charts show only a "total" line | Expected on TrueNAS 27, which reports combined disk I/O. |
 | Some metrics are missing | Many collectors only report when the related service or hardware is in use. |
+| `truenas_exporter_method_permission_denied{method=...}` is `1` | The API key may not call that method (`EACCES`). The exporter retries it once an hour instead of every poll, and the related metrics stay absent. With a read-only key this is expected for `interface.has_pending_changes` and `interface.checkin_waiting` (they need `NETWORK_INTERFACE_WRITE`) and for `smb.status`. Granting write roles to a monitoring key is not recommended. |
 | Values flicker to `NaN` in your own queries | Realtime values update between events; filter with e.g. `avg(truenas_cpu_usage_percent >= 0)`. The bundled dashboards already do this. |
 
 Health endpoints:

@@ -23,6 +23,24 @@ All notable changes to this project are documented here.
   inventories, architecture and baseline reviews, and a reusable Codex/Claude skill.
 - Keep publication local and explicit; prereleases never update `latest`.
 
+- Add `truenas_alert_outstanding` and
+  `truenas_alert_outstanding_count_by_{level,source,class,node}`: alert counts
+  that leave out dismissed alerts, so "outstanding critical alerts" is one
+  query. The existing `truenas_alert_count_by_*` families keep their labels
+  and still include dismissed alerts. Dashboards use the new metrics and fall
+  back to the old formula on older exporters. Requested in upstream PR #4.
+- Back off methods the API key is not authorized to call (`EACCES`): one
+  attempt, then one retry per hour instead of an error on every poll. Adds
+  `truenas_exporter_method_permission_denied{method}`. Errors now keep the
+  symbolic errno name (for example `[EACCES]`) but still never echo error
+  data. Reported in upstream issue #1.
+- Regression tests for upstream issues #5 (oldest snapshot was `0` on 27,
+  where `properties.creation` is an object) and #2 (replication last-run
+  missing after a reboot), and for PR #3's scenario (`/healthz` must answer
+  while a `/metrics` request is blocked). All three were already fixed on
+  this branch; PR #3's concurrency cap is not needed because `/metrics` is
+  served from a snapshot without taking the poll lock.
+
 Authenticated live checks against 27.0.0-RC.1 were performed with an
 administrator key. A least-privilege key and the 27.0 GA release remain
 unverified.

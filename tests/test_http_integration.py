@@ -212,6 +212,46 @@ def test_legacy_metrics_serves_snapshot_while_scrape_lock_is_held():
         server.shutdown()
 
 
+def test_healthz_answers_while_a_metrics_request_is_blocked():
+    """PR #3 scenario: a /metrics request stuck behind the exporter lock must
+    not starve /healthz (Kubernetes liveness probes use a 1 s timeout).
+
+    Uses lock_metrics=True, the worst case; production serves snapshots with
+    lock_metrics=False and never blocks /metrics at all.
+    """
+    lock = threading.RLock()
+    registry = exporter_module.CollectorRegistry(auto_describe=False)
+    try:
+        server = exporter_module._start_http_server(
+            "127.0.0.1", 0, lock, registry=registry, lock_metrics=True,
+        )
+    except PermissionError:
+        pytest.skip("local sandbox does not permit binding a loopback socket")
+    base_url = f"http://127.0.0.1:{server.server_port}"
+
+    lock.acquire()
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    try:
+        blocked = pool.submit(
+            lambda: urllib.request.urlopen(f"{base_url}/metrics", timeout=10).status
+        )
+        time.sleep(0.2)
+        assert not blocked.done()
+
+        started = time.monotonic()
+        with urllib.request.urlopen(f"{base_url}/healthz", timeout=2) as response:
+            assert response.status == 200
+            assert response.read() == b"ok\n"
+        assert time.monotonic() - started < 2
+    finally:
+        lock.release()
+        try:
+            assert blocked.result(timeout=5) == 200
+        finally:
+            pool.shutdown(wait=True)
+            server.shutdown()
+
+
 def test_http_server_binds_configured_loopback_address():
     try:
         server = exporter_module._start_http_server(
