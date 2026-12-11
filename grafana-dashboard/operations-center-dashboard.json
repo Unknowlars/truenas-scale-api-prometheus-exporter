@@ -389,7 +389,7 @@
           "type": "stat",
           "id": 6,
           "title": "Alerts",
-          "description": "Outstanding (not dismissed) alerts: alert_count minus alert_dismissed_count. truenas_alert_count includes dismissed alerts.",
+          "description": "Outstanding (not dismissed) alerts from truenas_alert_outstanding (older exporters: alert_count minus alert_dismissed_count).",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -400,7 +400,7 @@
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0)",
+              "expr": "(sum(truenas_alert_outstanding{instance=~\"$instance\"}) or clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0))",
               "legendFormat": "",
               "refId": "A"
             }
@@ -18192,7 +18192,7 @@
           "type": "stat",
           "id": 188,
           "title": "Outstanding",
-          "description": "Alerts not dismissed: truenas_alert_count minus truenas_alert_dismissed_count (alert_count includes dismissed alerts).",
+          "description": "Alerts not dismissed (truenas_alert_outstanding; older exporters: alert_count minus alert_dismissed_count).",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -18203,7 +18203,7 @@
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0)",
+              "expr": "(sum(truenas_alert_outstanding{instance=~\"$instance\"}) or clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0))",
               "legendFormat": "",
               "refId": "A"
             }
@@ -18290,7 +18290,7 @@
           "type": "stat",
           "id": 189,
           "title": "Critical",
-          "description": "Critical-or-worse alerts (may include dismissed ones). 0 when none; N/A when the exporter is down.",
+          "description": "Outstanding (not dismissed) critical-or-worse alerts. 0 when none; N/A when the exporter is down.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -18301,7 +18301,7 @@
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "sum(truenas_alert_count_by_level{instance=~\"$instance\", level=~\"CRITICAL|ALERT|EMERGENCY\"}) or on() (0 * max(truenas_up{instance=~\"$instance\"} == 1))",
+              "expr": "(sum(truenas_alert_outstanding_count_by_level{instance=~\"$instance\", level=~\"CRITICAL|ALERT|EMERGENCY\"}) or on() (0 * max(truenas_alert_outstanding{instance=~\"$instance\"}))) or (sum(truenas_alert_count_by_level{instance=~\"$instance\", level=~\"CRITICAL|ALERT|EMERGENCY\"}) unless on() max(truenas_alert_outstanding{instance=~\"$instance\"})) or on() (0 * max(truenas_up{instance=~\"$instance\"} == 1))",
               "legendFormat": "",
               "refId": "A"
             }
@@ -18384,7 +18384,7 @@
           "type": "stat",
           "id": 190,
           "title": "Warning",
-          "description": "Warning/error alerts (may include dismissed ones).",
+          "description": "Outstanding (not dismissed) warning/error alerts.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -18395,7 +18395,7 @@
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "sum(truenas_alert_count_by_level{instance=~\"$instance\", level=~\"WARNING|ERROR\"}) or on() (0 * max(truenas_up{instance=~\"$instance\"} == 1))",
+              "expr": "(sum(truenas_alert_outstanding_count_by_level{instance=~\"$instance\", level=~\"WARNING|ERROR\"}) or on() (0 * max(truenas_alert_outstanding{instance=~\"$instance\"}))) or (sum(truenas_alert_count_by_level{instance=~\"$instance\", level=~\"WARNING|ERROR\"}) unless on() max(truenas_alert_outstanding{instance=~\"$instance\"})) or on() (0 * max(truenas_up{instance=~\"$instance\"} == 1))",
               "legendFormat": "",
               "refId": "A"
             }
@@ -19676,7 +19676,7 @@
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0)",
+              "expr": "(sum(truenas_alert_outstanding{instance=~\"$instance\"}) or clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0))",
               "legendFormat": "Outstanding",
               "refId": "A"
             },

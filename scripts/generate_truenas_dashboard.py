@@ -637,11 +637,30 @@ SEL = f'instance=~"{I}"'
 # "Absence means zero" only while the exporter itself is up: an empty
 # Prometheus or a dead exporter still reads N/A, never a green 0 (D7).
 ZERO_IF_UP = f' or on() (0 * max(truenas_up{{{SEL}}} == 1))'
-# D1: truenas_alert_count includes dismissed alerts.
+# D1: truenas_alert_count includes dismissed alerts. Prefer the exporter's
+# truenas_alert_outstanding; exporters that predate it fall back to
+# alert_count minus alert_dismissed_count.
 OUTSTANDING_ALERTS = (
+    f'(sum(truenas_alert_outstanding{{{SEL}}}) or '
     f'clamp_min(sum(truenas_alert_count{{{SEL}}}) - '
-    f'(sum(truenas_alert_dismissed_count{{{SEL}}}) or on() vector(0)), 0)'
+    f'(sum(truenas_alert_dismissed_count{{{SEL}}}) or on() vector(0)), 0))'
 )
+
+
+def outstanding_alerts_by_level(level_re: str) -> str:
+    """Not-dismissed alerts for the given levels (PR #4).
+
+    New exporters: the outstanding family, or 0 while the alert source is up
+    but has no matching series. Older exporters (no outstanding_count series):
+    fall back to the legacy by-level count, which includes dismissed alerts.
+    """
+    levels = f'level=~"{level_re}"'
+    return (
+        f'(sum(truenas_alert_outstanding_count_by_level{{{SEL}, {levels}}})'
+        f' or on() (0 * max(truenas_alert_outstanding{{{SEL}}})))'
+        f' or (sum(truenas_alert_count_by_level{{{SEL}, {levels}}})'
+        f' unless on() max(truenas_alert_outstanding{{{SEL}}}))'
+    )
 
 
 # D14 (owner decision): show RAM both excluding and including the ZFS ARC.
@@ -734,7 +753,7 @@ def build_dashboard():
         stat("Ready", f'min(truenas_system_ready{{instance=~"{I}"}})', 0, y, desc="Middleware reports system ready.", mappings=bmap("Ready", "green", "Not ready", "red")),
         stat("Uptime", f'max(truenas_host_uptime_seconds{{instance=~"{I}"}})', 0, y, unit="s", decimals=1, color_mode="value", desc="Host uptime."),
         stat("Alerts", OUTSTANDING_ALERTS, 0, y,
-             desc="Outstanding (not dismissed) alerts: alert_count minus alert_dismissed_count. truenas_alert_count includes dismissed alerts.",
+             desc="Outstanding (not dismissed) alerts from truenas_alert_outstanding (older exporters: alert_count minus alert_dismissed_count).",
              thresholds=[{"color": "green", "value": 0}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}], graph=True),
         stat("Update", f'max(truenas_update_available{{instance=~"{I}"}})', 0, y, desc="TrueNAS update available.", mappings=bmap("⬆ Available", "yellow", "Current", "green")),
         stat("CPU Cores", f'max(truenas_host_cpu_cores{{instance=~"{I}"}})', 0, y, color_mode="value", desc="Total CPU cores (incl. HT)."),
@@ -1593,11 +1612,11 @@ def build_dashboard():
     y += 1
     panels.extend([
         stat("Outstanding", OUTSTANDING_ALERTS, 0, y, w=3,
-             desc="Alerts not dismissed: truenas_alert_count minus truenas_alert_dismissed_count (alert_count includes dismissed alerts).", thresholds=[{"color": "green", "value": 0}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}], graph=True),
-        stat("Critical", f'sum(truenas_alert_count_by_level{{instance=~"{I}", level=~"CRITICAL|ALERT|EMERGENCY"}})' + ZERO_IF_UP, 3, y, w=3,
-             desc="Critical-or-worse alerts (may include dismissed ones). 0 when none; N/A when the exporter is down.", thresholds=[{"color": "green", "value": 0}, {"color": "red", "value": 1}], graph=True),
-        stat("Warning", f'sum(truenas_alert_count_by_level{{instance=~"{I}", level=~"WARNING|ERROR"}})' + ZERO_IF_UP, 6, y, w=3,
-             desc="Warning/error alerts (may include dismissed ones).", thresholds=[{"color": "green", "value": 0}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}], graph=True),
+             desc="Alerts not dismissed (truenas_alert_outstanding; older exporters: alert_count minus alert_dismissed_count).", thresholds=[{"color": "green", "value": 0}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}], graph=True),
+        stat("Critical", outstanding_alerts_by_level("CRITICAL|ALERT|EMERGENCY") + ZERO_IF_UP, 3, y, w=3,
+             desc="Outstanding (not dismissed) critical-or-worse alerts. 0 when none; N/A when the exporter is down.", thresholds=[{"color": "green", "value": 0}, {"color": "red", "value": 1}], graph=True),
+        stat("Warning", outstanding_alerts_by_level("WARNING|ERROR") + ZERO_IF_UP, 6, y, w=3,
+             desc="Outstanding (not dismissed) warning/error alerts.", thresholds=[{"color": "green", "value": 0}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}], graph=True),
         stat("Tasks", f'sum(truenas_task_count{{instance=~"{I}"}})', 9, y, w=3, color_mode="value", desc="Scheduled tasks."),
         stat("Tasks On", f'sum(truenas_task_enabled{{instance=~"{I}"}})' + ZERO_IF_UP, 12, y, w=3, color_mode="value", desc="Enabled tasks."),
         stat("Cloud Backups", f'sum(truenas_cloud_backup_task_count{{instance=~"{I}"}})', 15, y, w=3, color_mode="value", desc="Cloud backup tasks."),

@@ -500,7 +500,7 @@
                         "name": "${DS_PROMETHEUS}"
                       },
                       "spec": {
-                        "expr": "max(label_replace(2 * (1 - min(truenas_up{instance=~\"$instance\"})), \"check\", \"Exporter reachable\", \"\", \"\") or label_replace(2 * (1 - min(truenas_system_ready{instance=~\"$instance\"})), \"check\", \"Middleware ready\", \"\", \"\") or label_replace(2 * (1 - min(truenas_pool_healthy{instance=~\"$instance\"})), \"check\", \"All pools healthy\", \"\", \"\") or label_replace(2 * (1 - min(truenas_boot_pool_healthy{instance=~\"$instance\"})), \"check\", \"Boot pool healthy\", \"\", \"\") or label_replace(clamp_max(clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0), 1), \"check\", \"No outstanding alerts\", \"\", \"\") or label_replace((max(100 * truenas_pool_allocated_bytes{instance=~\"$instance\"} / (truenas_pool_size_bytes{instance=~\"$instance\"} > 0)) > bool 80) + (max(100 * truenas_pool_allocated_bytes{instance=~\"$instance\"} / (truenas_pool_size_bytes{instance=~\"$instance\"} > 0)) > bool 90), \"check\", \"Pools below 80 % / 90 %\", \"\", \"\") or label_replace((max((truenas_disk_temperature_celsius{instance=~\"$instance\", disk=~\".*\", disk!=\"total\"} > 0)) > bool 45) + (max((truenas_disk_temperature_celsius{instance=~\"$instance\", disk=~\".*\", disk!=\"total\"} > 0)) > bool 55), \"check\", \"Disks below 45 / 55 °C\", \"\", \"\") or label_replace(((time() - max(truenas_last_scrape_timestamp_seconds{instance=~\"$instance\"})) > bool 300) + ((time() - max(truenas_last_scrape_timestamp_seconds{instance=~\"$instance\"})) > bool 900), \"check\", \"Data fresh (< 5 / 15 min)\", \"\", \"\"))",
+                        "expr": "max(label_replace(2 * (1 - min(truenas_up{instance=~\"$instance\"})), \"check\", \"Exporter reachable\", \"\", \"\") or label_replace(2 * (1 - min(truenas_system_ready{instance=~\"$instance\"})), \"check\", \"Middleware ready\", \"\", \"\") or label_replace(2 * (1 - min(truenas_pool_healthy{instance=~\"$instance\"})), \"check\", \"All pools healthy\", \"\", \"\") or label_replace(2 * (1 - min(truenas_boot_pool_healthy{instance=~\"$instance\"})), \"check\", \"Boot pool healthy\", \"\", \"\") or label_replace(clamp_max((sum(truenas_alert_outstanding{instance=~\"$instance\"}) or clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0)), 1), \"check\", \"No outstanding alerts\", \"\", \"\") or label_replace((max(100 * truenas_pool_allocated_bytes{instance=~\"$instance\"} / (truenas_pool_size_bytes{instance=~\"$instance\"} > 0)) > bool 80) + (max(100 * truenas_pool_allocated_bytes{instance=~\"$instance\"} / (truenas_pool_size_bytes{instance=~\"$instance\"} > 0)) > bool 90), \"check\", \"Pools below 80 % / 90 %\", \"\", \"\") or label_replace((max((truenas_disk_temperature_celsius{instance=~\"$instance\", disk=~\".*\", disk!=\"total\"} > 0)) > bool 45) + (max((truenas_disk_temperature_celsius{instance=~\"$instance\", disk=~\".*\", disk!=\"total\"} > 0)) > bool 55), \"check\", \"Disks below 45 / 55 °C\", \"\", \"\") or label_replace(((time() - max(truenas_last_scrape_timestamp_seconds{instance=~\"$instance\"})) > bool 300) + ((time() - max(truenas_last_scrape_timestamp_seconds{instance=~\"$instance\"})) > bool 900), \"check\", \"Data fresh (< 5 / 15 min)\", \"\", \"\"))",
                         "legendFormat": ""
                       }
                     }
@@ -1240,7 +1240,7 @@
                         "name": "${DS_PROMETHEUS}"
                       },
                       "spec": {
-                        "expr": "clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0)",
+                        "expr": "(sum(truenas_alert_outstanding{instance=~\"$instance\"}) or clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0))",
                         "legendFormat": ""
                       }
                     }
@@ -1589,7 +1589,7 @@
                         "name": "${DS_PROMETHEUS}"
                       },
                       "spec": {
-                        "expr": "label_replace(2 * (1 - min(truenas_up{instance=~\"$instance\"})), \"check\", \"Exporter reachable\", \"\", \"\") or label_replace(2 * (1 - min(truenas_system_ready{instance=~\"$instance\"})), \"check\", \"Middleware ready\", \"\", \"\") or label_replace(2 * (1 - min(truenas_pool_healthy{instance=~\"$instance\"})), \"check\", \"All pools healthy\", \"\", \"\") or label_replace(2 * (1 - min(truenas_boot_pool_healthy{instance=~\"$instance\"})), \"check\", \"Boot pool healthy\", \"\", \"\") or label_replace(clamp_max(clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0), 1), \"check\", \"No outstanding alerts\", \"\", \"\") or label_replace((max(100 * truenas_pool_allocated_bytes{instance=~\"$instance\"} / (truenas_pool_size_bytes{instance=~\"$instance\"} > 0)) > bool 80) + (max(100 * truenas_pool_allocated_bytes{instance=~\"$instance\"} / (truenas_pool_size_bytes{instance=~\"$instance\"} > 0)) > bool 90), \"check\", \"Pools below 80 % / 90 %\", \"\", \"\") or label_replace((max((truenas_disk_temperature_celsius{instance=~\"$instance\", disk=~\".*\", disk!=\"total\"} > 0)) > bool 45) + (max((truenas_disk_temperature_celsius{instance=~\"$instance\", disk=~\".*\", disk!=\"total\"} > 0)) > bool 55), \"check\", \"Disks below 45 / 55 °C\", \"\", \"\") or label_replace(((time() - max(truenas_last_scrape_timestamp_seconds{instance=~\"$instance\"})) > bool 300) + ((time() - max(truenas_last_scrape_timestamp_seconds{instance=~\"$instance\"})) > bool 900), \"check\", \"Data fresh (< 5 / 15 min)\", \"\", \"\")",
+                        "expr": "label_replace(2 * (1 - min(truenas_up{instance=~\"$instance\"})), \"check\", \"Exporter reachable\", \"\", \"\") or label_replace(2 * (1 - min(truenas_system_ready{instance=~\"$instance\"})), \"check\", \"Middleware ready\", \"\", \"\") or label_replace(2 * (1 - min(truenas_pool_healthy{instance=~\"$instance\"})), \"check\", \"All pools healthy\", \"\", \"\") or label_replace(2 * (1 - min(truenas_boot_pool_healthy{instance=~\"$instance\"})), \"check\", \"Boot pool healthy\", \"\", \"\") or label_replace(clamp_max((sum(truenas_alert_outstanding{instance=~\"$instance\"}) or clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0)), 1), \"check\", \"No outstanding alerts\", \"\", \"\") or label_replace((max(100 * truenas_pool_allocated_bytes{instance=~\"$instance\"} / (truenas_pool_size_bytes{instance=~\"$instance\"} > 0)) > bool 80) + (max(100 * truenas_pool_allocated_bytes{instance=~\"$instance\"} / (truenas_pool_size_bytes{instance=~\"$instance\"} > 0)) > bool 90), \"check\", \"Pools below 80 % / 90 %\", \"\", \"\") or label_replace((max((truenas_disk_temperature_celsius{instance=~\"$instance\", disk=~\".*\", disk!=\"total\"} > 0)) > bool 45) + (max((truenas_disk_temperature_celsius{instance=~\"$instance\", disk=~\".*\", disk!=\"total\"} > 0)) > bool 55), \"check\", \"Disks below 45 / 55 °C\", \"\", \"\") or label_replace(((time() - max(truenas_last_scrape_timestamp_seconds{instance=~\"$instance\"})) > bool 300) + ((time() - max(truenas_last_scrape_timestamp_seconds{instance=~\"$instance\"})) > bool 900), \"check\", \"Data fresh (< 5 / 15 min)\", \"\", \"\")",
                         "legendFormat": "",
                         "format": "table",
                         "instant": true
@@ -3218,7 +3218,7 @@
         "spec": {
           "id": 6,
           "title": "Alerts",
-          "description": "Outstanding (not dismissed) alerts: alert_count minus alert_dismissed_count. truenas_alert_count includes dismissed alerts.",
+          "description": "Outstanding (not dismissed) alerts from truenas_alert_outstanding (older exporters: alert_count minus alert_dismissed_count).",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3237,7 +3237,7 @@
                         "name": "${DS_PROMETHEUS}"
                       },
                       "spec": {
-                        "expr": "clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0)",
+                        "expr": "(sum(truenas_alert_outstanding{instance=~\"$instance\"}) or clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0))",
                         "legendFormat": ""
                       }
                     }
@@ -4665,7 +4665,7 @@
         "spec": {
           "id": 419,
           "title": "Alerts",
-          "description": "Alerts not dismissed (alert_count − dismissed).",
+          "description": "Alerts not dismissed.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4684,7 +4684,7 @@
                         "name": "${DS_PROMETHEUS}"
                       },
                       "spec": {
-                        "expr": "clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0)",
+                        "expr": "(sum(truenas_alert_outstanding{instance=~\"$instance\"}) or clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0))",
                         "legendFormat": ""
                       }
                     }
@@ -4780,7 +4780,7 @@
         "spec": {
           "id": 420,
           "title": "Critical",
-          "description": "Critical-or-worse alerts (may include dismissed).",
+          "description": "Outstanding (not dismissed) critical-or-worse alerts.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4799,7 +4799,7 @@
                         "name": "${DS_PROMETHEUS}"
                       },
                       "spec": {
-                        "expr": "sum(truenas_alert_count_by_level{instance=~\"$instance\", level=~\"CRITICAL|ALERT|EMERGENCY\"}) or on() (0 * max(truenas_up{instance=~\"$instance\"} == 1))",
+                        "expr": "(sum(truenas_alert_outstanding_count_by_level{instance=~\"$instance\", level=~\"CRITICAL|ALERT|EMERGENCY\"}) or on() (0 * max(truenas_alert_outstanding{instance=~\"$instance\"}))) or (sum(truenas_alert_count_by_level{instance=~\"$instance\", level=~\"CRITICAL|ALERT|EMERGENCY\"}) unless on() max(truenas_alert_outstanding{instance=~\"$instance\"})) or on() (0 * max(truenas_up{instance=~\"$instance\"} == 1))",
                         "legendFormat": ""
                       }
                     }
@@ -5603,7 +5603,7 @@
                         "name": "${DS_PROMETHEUS}"
                       },
                       "spec": {
-                        "expr": "label_replace(label_replace(0 * (truenas_up{instance=~\"$instance\"} == 0) + 2, \"kind\", \"Exporter cannot reach TrueNAS\", \"\", \"\"), \"item\", \"$1\", \"instance\", \"(.*)\") or label_replace(label_replace(0 * (truenas_pool_healthy{instance=~\"$instance\"} == 0) + 2, \"kind\", \"Pool unhealthy\", \"\", \"\"), \"item\", \"$1\", \"pool\", \"(.*)\") or label_replace(label_replace(0 * (truenas_boot_pool_healthy{instance=~\"$instance\"} == 0) + 2, \"kind\", \"Boot pool unhealthy\", \"\", \"\"), \"item\", \"—\", \"\", \"\") or label_replace(label_replace(0 * (truenas_directoryservices_fault_present{instance=~\"$instance\"} == 1) + 2, \"kind\", \"Directory service faulted\", \"\", \"\"), \"item\", \"$1\", \"service\", \"(.*)\") or label_replace(label_replace(0 * (truenas_app_state{instance=~\"$instance\", state=~\"CRASHED|ERROR\"}) + 2, \"kind\", \"App crashed\", \"\", \"\"), \"item\", \"$1\", \"app\", \"(.*)\") or label_replace(label_replace(0 * ((truenas_service_enabled{instance=~\"$instance\"} == 1) and on (instance, service) (truenas_service_running{instance=~\"$instance\"} == 0)) + 2, \"kind\", \"Service enabled but stopped\", \"\", \"\"), \"item\", \"$1\", \"service\", \"(.*)\") or label_replace(label_replace(0 * (truenas_pool_warning{instance=~\"$instance\"} == 1) + 1, \"kind\", \"Pool warning\", \"\", \"\"), \"item\", \"$1\", \"pool\", \"(.*)\") or label_replace(label_replace(0 * (100 * truenas_pool_allocated_bytes{instance=~\"$instance\"} / (truenas_pool_size_bytes{instance=~\"$instance\"} > 0) > 85) + 1, \"kind\", \"Pool over 85 % full\", \"\", \"\"), \"item\", \"$1\", \"pool\", \"(.*)\") or label_replace(label_replace(0 * ((truenas_disk_temperature_celsius{instance=~\"$instance\", disk=~\".*\", disk!=\"total\"} > 0) > 50) + 1, \"kind\", \"Disk above 50 °C\", \"\", \"\"), \"item\", \"$1\", \"disk\", \"(.*)\") or label_replace(label_replace(0 * ((truenas_certificate_expiry_timestamp_seconds{instance=~\"$instance\"} - time()) < 30 * 86400) + 1, \"kind\", \"Certificate expires within 30 days\", \"\", \"\"), \"item\", \"$1\", \"name\", \"(.*)\") or label_replace(label_replace(0 * (truenas_api_call_success{instance=~\"$instance\"} == 0) + 1, \"kind\", \"API method failing\", \"\", \"\"), \"item\", \"$1\", \"method\", \"(.*)\") or label_replace(label_replace(0 * (clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0) > 0) + 1, \"kind\", \"Outstanding alerts in TrueNAS\", \"\", \"\"), \"item\", \"—\", \"\", \"\") or label_replace(label_replace(0 * (truenas_system_reboot_required{instance=~\"$instance\"} == 1) + 1, \"kind\", \"Reboot required\", \"\", \"\"), \"item\", \"—\", \"\", \"\")",
+                        "expr": "label_replace(label_replace(0 * (truenas_up{instance=~\"$instance\"} == 0) + 2, \"kind\", \"Exporter cannot reach TrueNAS\", \"\", \"\"), \"item\", \"$1\", \"instance\", \"(.*)\") or label_replace(label_replace(0 * (truenas_pool_healthy{instance=~\"$instance\"} == 0) + 2, \"kind\", \"Pool unhealthy\", \"\", \"\"), \"item\", \"$1\", \"pool\", \"(.*)\") or label_replace(label_replace(0 * (truenas_boot_pool_healthy{instance=~\"$instance\"} == 0) + 2, \"kind\", \"Boot pool unhealthy\", \"\", \"\"), \"item\", \"—\", \"\", \"\") or label_replace(label_replace(0 * (truenas_directoryservices_fault_present{instance=~\"$instance\"} == 1) + 2, \"kind\", \"Directory service faulted\", \"\", \"\"), \"item\", \"$1\", \"service\", \"(.*)\") or label_replace(label_replace(0 * (truenas_app_state{instance=~\"$instance\", state=~\"CRASHED|ERROR\"}) + 2, \"kind\", \"App crashed\", \"\", \"\"), \"item\", \"$1\", \"app\", \"(.*)\") or label_replace(label_replace(0 * ((truenas_service_enabled{instance=~\"$instance\"} == 1) and on (instance, service) (truenas_service_running{instance=~\"$instance\"} == 0)) + 2, \"kind\", \"Service enabled but stopped\", \"\", \"\"), \"item\", \"$1\", \"service\", \"(.*)\") or label_replace(label_replace(0 * (truenas_pool_warning{instance=~\"$instance\"} == 1) + 1, \"kind\", \"Pool warning\", \"\", \"\"), \"item\", \"$1\", \"pool\", \"(.*)\") or label_replace(label_replace(0 * (100 * truenas_pool_allocated_bytes{instance=~\"$instance\"} / (truenas_pool_size_bytes{instance=~\"$instance\"} > 0) > 85) + 1, \"kind\", \"Pool over 85 % full\", \"\", \"\"), \"item\", \"$1\", \"pool\", \"(.*)\") or label_replace(label_replace(0 * ((truenas_disk_temperature_celsius{instance=~\"$instance\", disk=~\".*\", disk!=\"total\"} > 0) > 50) + 1, \"kind\", \"Disk above 50 °C\", \"\", \"\"), \"item\", \"$1\", \"disk\", \"(.*)\") or label_replace(label_replace(0 * ((truenas_certificate_expiry_timestamp_seconds{instance=~\"$instance\"} - time()) < 30 * 86400) + 1, \"kind\", \"Certificate expires within 30 days\", \"\", \"\"), \"item\", \"$1\", \"name\", \"(.*)\") or label_replace(label_replace(0 * (truenas_api_call_success{instance=~\"$instance\"} == 0) + 1, \"kind\", \"API method failing\", \"\", \"\"), \"item\", \"$1\", \"method\", \"(.*)\") or label_replace(label_replace(0 * ((sum(truenas_alert_outstanding{instance=~\"$instance\"}) or clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0)) > 0) + 1, \"kind\", \"Outstanding alerts in TrueNAS\", \"\", \"\"), \"item\", \"—\", \"\", \"\") or label_replace(label_replace(0 * (truenas_system_reboot_required{instance=~\"$instance\"} == 1) + 1, \"kind\", \"Reboot required\", \"\", \"\"), \"item\", \"—\", \"\", \"\")",
                         "legendFormat": "",
                         "format": "table",
                         "instant": true
@@ -5931,7 +5931,7 @@
                         "name": "${DS_PROMETHEUS}"
                       },
                       "spec": {
-                        "expr": "clamp_min(sum((truenas_alert_count{instance=~\"$instance\"} >= 0)) - (sum((truenas_alert_dismissed_count{instance=~\"$instance\"} >= 0)) or on() vector(0)), 0)",
+                        "expr": "(sum((truenas_alert_outstanding{instance=~\"$instance\"} >= 0)) or clamp_min(sum((truenas_alert_count{instance=~\"$instance\"} >= 0)) - (sum((truenas_alert_dismissed_count{instance=~\"$instance\"} >= 0)) or on() vector(0)), 0))",
                         "legendFormat": "Outstanding"
                       }
                     }
@@ -31257,7 +31257,7 @@
         "spec": {
           "id": 188,
           "title": "Outstanding",
-          "description": "Alerts not dismissed: truenas_alert_count minus truenas_alert_dismissed_count (alert_count includes dismissed alerts).",
+          "description": "Alerts not dismissed (truenas_alert_outstanding; older exporters: alert_count minus alert_dismissed_count).",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -31276,7 +31276,7 @@
                         "name": "${DS_PROMETHEUS}"
                       },
                       "spec": {
-                        "expr": "clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0)",
+                        "expr": "(sum(truenas_alert_outstanding{instance=~\"$instance\"}) or clamp_min(sum(truenas_alert_count{instance=~\"$instance\"}) - (sum(truenas_alert_dismissed_count{instance=~\"$instance\"}) or on() vector(0)), 0))",
                         "legendFormat": ""
                       }
                     }
@@ -31371,7 +31371,7 @@
         "spec": {
           "id": 189,
           "title": "Critical",
-          "description": "Critical-or-worse alerts (may include dismissed ones). 0 when none; N/A when the exporter is down.",
+          "description": "Outstanding (not dismissed) critical-or-worse alerts. 0 when none; N/A when the exporter is down.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -31390,7 +31390,7 @@
                         "name": "${DS_PROMETHEUS}"
                       },
                       "spec": {
-                        "expr": "sum(truenas_alert_count_by_level{instance=~\"$instance\", level=~\"CRITICAL|ALERT|EMERGENCY\"}) or on() (0 * max(truenas_up{instance=~\"$instance\"} == 1))",
+                        "expr": "(sum(truenas_alert_outstanding_count_by_level{instance=~\"$instance\", level=~\"CRITICAL|ALERT|EMERGENCY\"}) or on() (0 * max(truenas_alert_outstanding{instance=~\"$instance\"}))) or (sum(truenas_alert_count_by_level{instance=~\"$instance\", level=~\"CRITICAL|ALERT|EMERGENCY\"}) unless on() max(truenas_alert_outstanding{instance=~\"$instance\"})) or on() (0 * max(truenas_up{instance=~\"$instance\"} == 1))",
                         "legendFormat": ""
                       }
                     }
@@ -31481,7 +31481,7 @@
         "spec": {
           "id": 190,
           "title": "Warning",
-          "description": "Warning/error alerts (may include dismissed ones).",
+          "description": "Outstanding (not dismissed) warning/error alerts.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -31500,7 +31500,7 @@
                         "name": "${DS_PROMETHEUS}"
                       },
                       "spec": {
-                        "expr": "sum(truenas_alert_count_by_level{instance=~\"$instance\", level=~\"WARNING|ERROR\"}) or on() (0 * max(truenas_up{instance=~\"$instance\"} == 1))",
+                        "expr": "(sum(truenas_alert_outstanding_count_by_level{instance=~\"$instance\", level=~\"WARNING|ERROR\"}) or on() (0 * max(truenas_alert_outstanding{instance=~\"$instance\"}))) or (sum(truenas_alert_count_by_level{instance=~\"$instance\", level=~\"WARNING|ERROR\"}) unless on() max(truenas_alert_outstanding{instance=~\"$instance\"})) or on() (0 * max(truenas_up{instance=~\"$instance\"} == 1))",
                         "legendFormat": ""
                       }
                     }
@@ -33003,7 +33003,7 @@
                         "name": "${DS_PROMETHEUS}"
                       },
                       "spec": {
-                        "expr": "clamp_min(sum((truenas_alert_count{instance=~\"$instance\"} >= 0)) - (sum((truenas_alert_dismissed_count{instance=~\"$instance\"} >= 0)) or on() vector(0)), 0)",
+                        "expr": "(sum((truenas_alert_outstanding{instance=~\"$instance\"} >= 0)) or clamp_min(sum((truenas_alert_count{instance=~\"$instance\"} >= 0)) - (sum((truenas_alert_dismissed_count{instance=~\"$instance\"} >= 0)) or on() vector(0)), 0))",
                         "legendFormat": "Outstanding"
                       }
                     }

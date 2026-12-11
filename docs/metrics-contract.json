@@ -82,6 +82,50 @@
       "variable": "ALERT_ONE_SHOT_COUNT"
     },
     {
+      "help": "Number of alerts that are not dismissed",
+      "labels": [],
+      "name": "truenas_alert_outstanding",
+      "type": "gauge",
+      "variable": "ALERT_OUTSTANDING"
+    },
+    {
+      "help": "Not-dismissed alert count by class and level",
+      "labels": [
+        "klass",
+        "level"
+      ],
+      "name": "truenas_alert_outstanding_count_by_class",
+      "type": "gauge",
+      "variable": "ALERT_OUTSTANDING_COUNT_BY_CLASS"
+    },
+    {
+      "help": "Not-dismissed alert count by level",
+      "labels": [
+        "level"
+      ],
+      "name": "truenas_alert_outstanding_count_by_level",
+      "type": "gauge",
+      "variable": "ALERT_OUTSTANDING_COUNT_BY_LEVEL"
+    },
+    {
+      "help": "Not-dismissed alert count by node",
+      "labels": [
+        "node"
+      ],
+      "name": "truenas_alert_outstanding_count_by_node",
+      "type": "gauge",
+      "variable": "ALERT_OUTSTANDING_COUNT_BY_NODE"
+    },
+    {
+      "help": "Not-dismissed alert count by source component",
+      "labels": [
+        "source"
+      ],
+      "name": "truenas_alert_outstanding_count_by_source",
+      "type": "gauge",
+      "variable": "ALERT_OUTSTANDING_COUNT_BY_SOURCE"
+    },
+    {
       "help": "Number of alert notification services",
       "labels": [],
       "name": "truenas_alertservice_count",

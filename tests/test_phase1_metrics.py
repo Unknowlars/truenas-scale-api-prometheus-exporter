@@ -56,6 +56,11 @@ def reset_gauges():
         exporter_module.ALERT_COUNT_BY_CLASS,
         exporter_module.ALERT_COUNT_BY_NODE,
         exporter_module.ALERT_DISMISSED_COUNT,
+        exporter_module.ALERT_OUTSTANDING,
+        exporter_module.ALERT_OUTSTANDING_COUNT_BY_LEVEL,
+        exporter_module.ALERT_OUTSTANDING_COUNT_BY_SOURCE,
+        exporter_module.ALERT_OUTSTANDING_COUNT_BY_CLASS,
+        exporter_module.ALERT_OUTSTANDING_COUNT_BY_NODE,
         exporter_module.ALERT_ONE_SHOT_COUNT,
         exporter_module.ALERT_OLDEST_TS,
         exporter_module.ALERT_LAST_OCCURRENCE_TS,
@@ -2197,3 +2202,48 @@ def test_oldest_snapshot_timestamp_parses_truenas27_creation_object(monkeypatch,
 
     assert gauge_value(exporter_module.SNAPSHOT_TOTAL_COUNT) == 12
     assert gauge_value(exporter_module.SNAPSHOT_OLDEST_TS) == 1772319600
+
+
+def _samples(metric):
+    return {
+        tuple(sample.labels.values()): sample.value
+        for family in metric.collect()
+        for sample in family.samples
+    }
+
+
+def test_alert_outstanding_metrics_exclude_dismissed_and_keep_legacy_totals():
+    """PR #4: outstanding-by-level etc. without changing the legacy label sets."""
+    exporter = exporter_module.TrueNASExporter(make_config(exporter_mode="legacy"))
+
+    exporter._export_alert_metrics([
+        {"level": "CRITICAL", "source": "POOL", "klass": "PoolStatus", "node": "A", "dismissed": False},
+        {"level": "CRITICAL", "source": "POOL", "klass": "PoolStatus", "node": "A", "dismissed": True},
+        {"level": "WARNING", "source": "SMART", "klass": "DiskTemp", "node": "B", "dismissed": True},
+        # Missing dismissed flag: not acknowledged, so outstanding.
+        {"level": "INFO", "source": "UPDATE", "klass": "UpdateAvailable", "node": "B"},
+        "malformed",
+    ])
+
+    # Legacy families still include dismissed alerts and keep their labels.
+    assert exporter_module.ALERT_COUNT_BY_LEVEL._labelnames == ("level",)
+    assert labeled_value(exporter_module.ALERT_COUNT_BY_LEVEL, "CRITICAL") == 2
+    assert labeled_value(exporter_module.ALERT_COUNT_BY_LEVEL, "WARNING") == 1
+    assert gauge_value(exporter_module.ALERT_DISMISSED_COUNT) == 2
+
+    assert gauge_value(exporter_module.ALERT_OUTSTANDING) == 2
+    assert _samples(exporter_module.ALERT_OUTSTANDING_COUNT_BY_LEVEL) == {("CRITICAL",): 1, ("INFO",): 1}
+    assert _samples(exporter_module.ALERT_OUTSTANDING_COUNT_BY_SOURCE) == {("POOL",): 1, ("UPDATE",): 1}
+    assert _samples(exporter_module.ALERT_OUTSTANDING_COUNT_BY_CLASS) == {
+        ("PoolStatus", "CRITICAL"): 1,
+        ("UpdateAvailable", "INFO"): 1,
+    }
+    assert _samples(exporter_module.ALERT_OUTSTANDING_COUNT_BY_NODE) == {("A",): 1, ("B",): 1}
+
+    # A later cycle where everything is dismissed removes the stale series.
+    exporter._export_alert_metrics([
+        {"level": "CRITICAL", "source": "POOL", "klass": "PoolStatus", "node": "A", "dismissed": True},
+    ])
+    assert gauge_value(exporter_module.ALERT_OUTSTANDING) == 0
+    assert _samples(exporter_module.ALERT_OUTSTANDING_COUNT_BY_LEVEL) == {}
+    assert _samples(exporter_module.ALERT_OUTSTANDING_COUNT_BY_NODE) == {}

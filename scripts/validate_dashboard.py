@@ -87,10 +87,11 @@ DEPRECATED_DASHBOARD_METRICS = frozenset(DEPRECATED_DASHBOARD_METRIC_REPLACEMENT
 # while hits ~= accesses. Dashboards must derive percentages from the
 # *_per_second rates instead of querying these series.
 UNRELIABLE_RATIO_RE = re.compile(r"\btruenas_zfs_\w*_(?:hit|miss)_(?:ratio|percentage)\b")
-# D1: truenas_alert_count includes dismissed alerts; outstanding alerts are
-# alert_count minus alert_dismissed_count.
+# D1: truenas_alert_count includes dismissed alerts; outstanding alerts come
+# from truenas_alert_outstanding or alert_count minus alert_dismissed_count.
 OUTSTANDING_ALERTS_RE = re.compile(
-    r"truenas_alert_count\{[^}]*\}\)\s*-\s*\(sum\(truenas_alert_dismissed_count")
+    r"truenas_alert_outstanding\{"
+    r"|truenas_alert_count\{[^}]*\}\)\s*-\s*\(sum\(truenas_alert_dismissed_count")
 # D7: "No data" takes the base threshold colour, so it must be neutral grey.
 NEUTRAL_COLOR = "#7B828C"
 # D8: longest stat title that fits a tile of the given width (grid columns).
@@ -184,7 +185,8 @@ def dashboard_validation_errors(dashboard: dict[str, Any], contract: dict[str, A
                       + ", ".join(unreliable))
     if panels and not any(OUTSTANDING_ALERTS_RE.search(e) for e in expressions):
         errors.append("dashboard lacks the outstanding-alerts expression "
-                      "(truenas_alert_count minus truenas_alert_dismissed_count)")
+                      "(truenas_alert_outstanding, or truenas_alert_count "
+                      "minus truenas_alert_dismissed_count)")
     for panel in panels:
         if panel.get("type") not in ("stat", "bargauge", "gauge"):
             continue

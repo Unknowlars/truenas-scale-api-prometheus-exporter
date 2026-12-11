@@ -241,6 +241,14 @@ ALERT_COUNT_BY_SOURCE = declare_gauge("ALERT_COUNT_BY_SOURCE", "truenas_alert_co
 ALERT_COUNT_BY_CLASS = declare_gauge("ALERT_COUNT_BY_CLASS", "truenas_alert_count_by_class", "Alert count by class and level", ["klass", "level"])
 ALERT_COUNT_BY_NODE = declare_gauge("ALERT_COUNT_BY_NODE", "truenas_alert_count_by_node", "Alert count by node", ["node"])
 ALERT_DISMISSED_COUNT = declare_gauge("ALERT_DISMISSED_COUNT", "truenas_alert_dismissed_count", "Number of dismissed alerts")
+# Outstanding (not dismissed) splits. The truenas_alert_count_by_* series above
+# keep counting dismissed alerts so their label sets stay stable; these parallel
+# families exclude alerts whose dismissed flag is explicitly true.
+ALERT_OUTSTANDING = declare_gauge("ALERT_OUTSTANDING", "truenas_alert_outstanding", "Number of alerts that are not dismissed")
+ALERT_OUTSTANDING_COUNT_BY_LEVEL = declare_gauge("ALERT_OUTSTANDING_COUNT_BY_LEVEL", "truenas_alert_outstanding_count_by_level", "Not-dismissed alert count by level", ["level"])
+ALERT_OUTSTANDING_COUNT_BY_SOURCE = declare_gauge("ALERT_OUTSTANDING_COUNT_BY_SOURCE", "truenas_alert_outstanding_count_by_source", "Not-dismissed alert count by source component", ["source"])
+ALERT_OUTSTANDING_COUNT_BY_CLASS = declare_gauge("ALERT_OUTSTANDING_COUNT_BY_CLASS", "truenas_alert_outstanding_count_by_class", "Not-dismissed alert count by class and level", ["klass", "level"])
+ALERT_OUTSTANDING_COUNT_BY_NODE = declare_gauge("ALERT_OUTSTANDING_COUNT_BY_NODE", "truenas_alert_outstanding_count_by_node", "Not-dismissed alert count by node", ["node"])
 ALERT_ONE_SHOT_COUNT = declare_gauge("ALERT_ONE_SHOT_COUNT", "truenas_alert_one_shot_count", "Number of one-shot alerts")
 ALERT_OLDEST_TS = declare_gauge("ALERT_OLDEST_TS", "truenas_alert_oldest_timestamp_seconds", "Unix timestamp of the oldest current alert")
 ALERT_LAST_OCCURRENCE_TS = declare_gauge("ALERT_LAST_OCCURRENCE_TS", "truenas_alert_last_occurrence_timestamp_seconds", "Most recent alert occurrence timestamp by level", ["level"])

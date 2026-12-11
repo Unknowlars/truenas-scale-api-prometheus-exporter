@@ -794,9 +794,9 @@ def build_incident(elements: dict, tabs_by_key: dict) -> dict:
     z = inc.ZERO_IF_UP
     tiles = [
         ("Alerts", inc.OUTSTANDING_ALERTS, ((GREEN, 0), (ORANGE, 1), (RED, 5)),
-         "Alerts not dismissed (alert_count − dismissed)."),
-        ("Critical", f'sum(truenas_alert_count_by_level{{{INST}, level=~"CRITICAL|ALERT|EMERGENCY"}})' + z,
-         ((GREEN, 0), (RED, 1)), "Critical-or-worse alerts (may include dismissed)."),
+         "Alerts not dismissed."),
+        ("Critical", inc.outstanding_alerts_by_level("CRITICAL|ALERT|EMERGENCY") + z,
+         ((GREEN, 0), (RED, 1)), "Outstanding (not dismissed) critical-or-worse alerts."),
         ("Bad pools", f"count(truenas_pool_healthy{{{INST}}} == 0)" + z,
          ((GREEN, 0), (RED, 1)), "Pools whose healthy flag is false."),
         ("Svc stopped", f"count((truenas_service_enabled{{{INST}}} == 1) and on (instance, service) "

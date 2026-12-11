@@ -80,6 +80,11 @@ from .metrics import (
     ALERT_LAST_OCCURRENCE_TS,
     ALERT_OLDEST_TS,
     ALERT_ONE_SHOT_COUNT,
+    ALERT_OUTSTANDING,
+    ALERT_OUTSTANDING_COUNT_BY_CLASS,
+    ALERT_OUTSTANDING_COUNT_BY_LEVEL,
+    ALERT_OUTSTANDING_COUNT_BY_NODE,
+    ALERT_OUTSTANDING_COUNT_BY_SOURCE,
     ALERTSERVICE_COUNT,
     ALERTSERVICE_ENABLED,
     API_CALL_DURATION,
@@ -784,6 +789,10 @@ class TrueNASExporter:
         ALERT_COUNT_BY_SOURCE.clear()
         ALERT_COUNT_BY_CLASS.clear()
         ALERT_COUNT_BY_NODE.clear()
+        ALERT_OUTSTANDING_COUNT_BY_LEVEL.clear()
+        ALERT_OUTSTANDING_COUNT_BY_SOURCE.clear()
+        ALERT_OUTSTANDING_COUNT_BY_CLASS.clear()
+        ALERT_OUTSTANDING_COUNT_BY_NODE.clear()
         ALERT_LAST_OCCURRENCE_TS.clear()
         JOB_ACTIVE_COUNT_BY_STATE.clear()
         JOB_ACTIVE_COUNT_BY_METHOD.clear()
@@ -1390,6 +1399,10 @@ class TrueNASExporter:
         ALERT_COUNT_BY_SOURCE.clear()
         ALERT_COUNT_BY_CLASS.clear()
         ALERT_COUNT_BY_NODE.clear()
+        ALERT_OUTSTANDING_COUNT_BY_LEVEL.clear()
+        ALERT_OUTSTANDING_COUNT_BY_SOURCE.clear()
+        ALERT_OUTSTANDING_COUNT_BY_CLASS.clear()
+        ALERT_OUTSTANDING_COUNT_BY_NODE.clear()
         ALERT_LAST_OCCURRENCE_TS.clear()
 
         ALERT_COUNT.set(len(alert_list))
@@ -1398,6 +1411,11 @@ class TrueNASExporter:
         source_counts: dict[str, int] = {}
         class_counts: dict[tuple[str, str], int] = {}
         node_counts: dict[str, int] = {}
+        outstanding_level: dict[str, int] = {}
+        outstanding_source: dict[str, int] = {}
+        outstanding_class: dict[tuple[str, str], int] = {}
+        outstanding_node: dict[str, int] = {}
+        outstanding_count = 0
         last_occurrence_by_level: dict[str, float] = {}
         dismissed_count = 0
         one_shot_count = 0
@@ -1419,6 +1437,14 @@ class TrueNASExporter:
 
             if _as_optional_bool(alert.get("dismissed")) is True:
                 dismissed_count += 1
+            else:
+                # Missing/unknown dismissed is treated as outstanding: it has not
+                # been acknowledged, and dismissed_count only counts explicit True.
+                outstanding_count += 1
+                outstanding_level[level] = outstanding_level.get(level, 0) + 1
+                outstanding_source[source] = outstanding_source.get(source, 0) + 1
+                outstanding_class[(klass, level)] = outstanding_class.get((klass, level), 0) + 1
+                outstanding_node[node] = outstanding_node.get(node, 0) + 1
             if _as_optional_bool(alert.get("one_shot")) is True:
                 one_shot_count += 1
 
@@ -1444,7 +1470,17 @@ class TrueNASExporter:
         for level, ts in last_occurrence_by_level.items():
             ALERT_LAST_OCCURRENCE_TS.labels(level=level).set(ts)
 
+        for level, count in outstanding_level.items():
+            ALERT_OUTSTANDING_COUNT_BY_LEVEL.labels(level=level).set(count)
+        for source, count in outstanding_source.items():
+            ALERT_OUTSTANDING_COUNT_BY_SOURCE.labels(source=source).set(count)
+        for (klass, level), count in outstanding_class.items():
+            ALERT_OUTSTANDING_COUNT_BY_CLASS.labels(klass=klass, level=level).set(count)
+        for node, count in outstanding_node.items():
+            ALERT_OUTSTANDING_COUNT_BY_NODE.labels(node=node).set(count)
+
         ALERT_DISMISSED_COUNT.set(dismissed_count)
+        ALERT_OUTSTANDING.set(outstanding_count)
         ALERT_ONE_SHOT_COUNT.set(one_shot_count)
         if oldest_ts is not None:
             ALERT_OLDEST_TS.set(oldest_ts)
