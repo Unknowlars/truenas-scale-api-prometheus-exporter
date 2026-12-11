@@ -2,8 +2,8 @@
 
 ## 2026-12-11: Upstream issues #1, #2, #5 and PRs #3, #4
 
-Evidence is **mocked and local only**. No live TrueNAS check was run, because
-no credentials were available in the session.
+The evidence is mocked and local, plus one bounded, read-only live check
+summarized below.
 
 - **#5 (oldest snapshot `0` on 27.0.0-RC.1).** Already fixed on this branch
   (`extra.properties`, and `_parse_ts` reads `parsed`/`rawvalue`). A
@@ -40,8 +40,22 @@ Checks run (Python 3.12.3, local `.venv`):
   cannot run.
 - Both `docker compose config` checks passed. `docker build` passed, and the
   image reports `--version` `5.2.0rc1`.
-- Pending: a bounded live read-only check (one exporter poll with aggregate
-  output only) for #5, #2, #1 and PR #4 on the real server.
+
+Live check (owner's server, TrueNAS 27 profile, one legacy poll, event
+streams off, aggregate output only):
+
+- The poll succeeded in 12.6 s (`truenas_up=1`).
+- **#5:** 1071 snapshots, and `truenas_snapshot_oldest_timestamp_seconds` is
+  non-zero and plausible (405 days old).
+- **PR #4:** 7 alerts, 6 dismissed, and `truenas_alert_outstanding=1`. The sum
+  of `outstanding_count_by_level` matches.
+- **#2: not verified live.** The server has no replication tasks.
+- **#1: EACCES was not reproduced.** The key used is not least-privilege, so
+  no method was denied. A deliberate invalid read
+  (`pool.get_instance [987654321]`) returned `code=-32602 [EINVAL]`, which
+  confirms that live 27 errors carry `data.errname` and that the transport
+  extracts it. EACCES backoff against a read-only key is still unverified
+  live.
 
 ## 2026-11-09: Build without a LICENSE file
 
